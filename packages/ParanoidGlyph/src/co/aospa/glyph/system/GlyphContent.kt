@@ -37,7 +37,9 @@ internal sealed interface GlyphContent {
         /** The frames, once they are read. */
         var frames: List<FloatArray>? = null
 
-        private var startedAt: TimeSource.Monotonic.ValueTimeMark? = null
+        /** One that repeats keeps time with a sound, which does not wait for the frames. */
+        private var startedAt: TimeSource.Monotonic.ValueTimeMark? =
+            if (iterations == 0) TimeSource.Monotonic.markNow() else null
 
         override fun fills(group: Group) = group == this.group
 

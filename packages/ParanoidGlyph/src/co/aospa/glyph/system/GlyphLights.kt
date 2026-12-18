@@ -26,7 +26,7 @@ class GlyphLights(context: Context, private val config: GlyphConfig) {
     companion object {
         private const val TAG = "GlyphLights"
 
-        /** The strips redraw at 60Hz. */
+        /** How often the strips redraw, as the hal reports it. */
         val FRAME_PERIOD = 16.milliseconds
 
         /** The id of the light that lights every segment at once. */
@@ -119,11 +119,14 @@ class GlyphLights(context: Context, private val config: GlyphConfig) {
                 )
             }
 
-            // The last frame holds for a period too, so even a single one has a length.
-            sequence.addControlPoint(
-                FRAME_PERIOD.inWholeMilliseconds,
-                colorOf(frames.last().getOrElse(index) { 0f }),
-            )
+            // The last frame holds for a period too, so even a single one has a length. One that
+            // repeats goes straight back to its first, or it would fall behind its sound.
+            if (iterations != 0 || frames.size == 1) {
+                sequence.addControlPoint(
+                    FRAME_PERIOD.inWholeMilliseconds,
+                    colorOf(frames.last().getOrElse(index) { 0f }),
+                )
+            }
             effect.addLightSequence(light, sequence.build())
         }
 

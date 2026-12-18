@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run actual Glyph binder/preference source with bounded host Android fixtures."""
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import os
 import subprocess
@@ -24,13 +25,21 @@ cases = {
     "caller": ["src/co/aospa/glyph/Services/ThirdPartyService.kt"],
     "preferences": ["src/co/aospa/glyph/data/source/GlyphPreferences.kt",
                     "src/co/aospa/glyph/data/model/ScheduleMode.kt"],
+    "pace": ["src/co/aospa/glyph/data/source/FrameRate.kt"],
 }
+
+
+def run(case, sources, directory):
+    jar = Path(directory) / f"{case}.jar"
+    command = [str(COMPILER), "-classpath", str(COROUTINES)]
+    command.extend(str(source) for source in sorted((HERE / case).glob("*.kt")))
+    command.extend(str(PACKAGE / source) for source in sources)
+    command.extend(["-include-runtime", "-d", str(jar)])
+    checked(command)
+    return checked(["java", "-cp", os.pathsep.join([str(jar), str(COROUTINES)]), "MainKt"])
+
+
 with tempfile.TemporaryDirectory(prefix="glyph-kotlin-host-") as directory:
-    for case, sources in cases.items():
-        jar = Path(directory) / f"{case}.jar"
-        command = [str(COMPILER), "-classpath", str(COROUTINES)]
-        command.extend(str(source) for source in sorted((HERE / case).glob("*.kt")))
-        command.extend(str(PACKAGE / source) for source in sources)
-        command.extend(["-include-runtime", "-d", str(jar)])
-        checked(command)
-        print(checked(["java", "-cp", os.pathsep.join([str(jar), str(COROUTINES)]), "MainKt"]))
+    with ThreadPoolExecutor() as pool:
+        for output in pool.map(lambda case: run(*case, directory), cases.items()):
+            print(output)

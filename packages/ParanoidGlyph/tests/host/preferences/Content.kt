@@ -1,9 +1,14 @@
 package android.content
 class ContentResolver { val secure=mutableMapOf<String,String>() }
-class Context(val prefs:SharedPreferences) { val contentResolver=ContentResolver(); fun getString(id:Int)="default" }
+class Context(val prefs:SharedPreferences) {
+companion object { const val MODE_PRIVATE=0 }
+val contentResolver=ContentResolver(); fun getString(id:Int)="default"
+fun getSharedPreferences(name:String,mode:Int)=SharedPreferences()
+}
 class SharedPreferences(val values:MutableMap<String,Any?> = mutableMapOf()) {
 fun interface OnSharedPreferenceChangeListener { fun onSharedPreferenceChanged(p:SharedPreferences,key:String?) }
 fun registerOnSharedPreferenceChangeListener(l:OnSharedPreferenceChangeListener) {}; fun unregisterOnSharedPreferenceChangeListener(l:OnSharedPreferenceChangeListener) {}
+val all:Map<String,Any?> get()=values
 fun getBoolean(k:String,d:Boolean)=values[k] as? Boolean ?: d
 fun getInt(k:String,d:Int)=values[k] as? Int ?: d
 fun getString(k:String,d:String?):String?=values[k] as? String ?: d

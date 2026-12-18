@@ -15,6 +15,10 @@
 
     <uses-permission android:name="com.qualcomm.qti.permission.USE_EXT_TELEPHONY_SERVICE" />
 
+    <queries>
+        <package android:name="com.google.android.euicc" />
+    </queries>
+
     <application
         android:directBootAware="true"
         android:label="@string/device_settings_app_name"

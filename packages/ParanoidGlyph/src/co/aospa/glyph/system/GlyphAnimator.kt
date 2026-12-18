@@ -5,6 +5,7 @@
 
 package co.aospa.glyph.system
 
+import android.os.PowerManager.WakeLock
 import android.util.Log
 import co.aospa.glyph.data.source.GlyphAnimations
 import co.aospa.glyph.data.source.GlyphConfig
@@ -52,6 +53,7 @@ class GlyphAnimator(
     private val preferences: GlyphPreferences,
     private val ambient: AmbientBrightness,
     private val schedule: GlyphSchedule,
+    private val wakeLock: WakeLock,
 ) {
     companion object {
         private const val TAG = "GlyphAnimator"
@@ -67,6 +69,9 @@ class GlyphAnimator(
         /** The steps an essential notification fades in over, as a percentage. */
         private val ESSENTIAL_STEPS = intArrayOf(1, 2, 4, 7)
         private val ESSENTIAL_STEP = 25.milliseconds
+
+        /** Long enough for a change to reach the strips, or an animation to be read. */
+        private val SETTLE_TIME = 1.seconds
 
         /** What an essential notification holds its glyph at, as a percentage. */
         private const val ESSENTIAL_FLOOR = 7
@@ -229,6 +234,7 @@ class GlyphAnimator(
     /** Lets the essential glyphs go dark. */
     fun stopEssential() = post {
         GlyphLog.d(TAG) { "Stopping the essential glyphs" }
+        if (isEssentialHeld) stayAwake()
         isEssentialHeld = false
         essentialFade?.cancel()
 
@@ -290,6 +296,8 @@ class GlyphAnimator(
             return
         }
 
+        if (displayed != null || isEssentialHeld) stayAwake()
+
         // The streams keep their claims, to be shown again once the strips may light.
         if (!preferences.isEnabled) _isTorchWanted.value = false
         claims.remove(GlyphOwner.TORCH)
@@ -303,6 +311,13 @@ class GlyphAnimator(
         lights.darken()
         displayed = null
     }
+
+    /**
+     * Keeps the device awake for [duration] and until the strips settle. They stay lit through
+     * suspend, so one that came before they were darkened would leave them lit until the next wake.
+     */
+    private fun stayAwake(duration: Duration = Duration.ZERO) =
+        wakeLock.acquire((duration + SETTLE_TIME).inWholeMilliseconds)
 
     /** Runs a change after every one before it. */
     private fun post(change: CoroutineScope.() -> Unit) {
@@ -320,6 +335,9 @@ class GlyphAnimator(
         val top = if (isOutputEnabled) claims.values.firstOrNull() else null
         val previous = displayed
         if (top === previous && !force) return
+
+        // A stream's frames come too often for this, and whatever plays them keeps it awake.
+        if (top !== previous && top !is StreamFrame) stayAwake()
 
         displayed = top
         if (previous != null && previous !== top) clearReplaced(previous, top)
@@ -399,6 +417,7 @@ class GlyphAnimator(
             }
 
             GlyphLog.d(TAG) { "Playing $name, ${frames.size} frames" }
+            if (iterations != 0) stayAwake(GlyphLights.FRAME_PERIOD * frames.size)
             playback.frames = frames
             if (displayed === playback) draw(playback)
 

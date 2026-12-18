@@ -21,6 +21,8 @@ import co.aospa.glyph.data.model.QuietReason
 import co.aospa.glyph.data.model.ScheduleMode
 import co.aospa.glyph.data.source.GlyphPreferences
 import co.aospa.glyph.sensors.PocketSensor
+import co.aospa.glyph.util.acquireForAnimation
+import co.aospa.glyph.util.newWakeLock
 import co.aospa.glyph.util.requireSystemService
 import com.android.settingslib.notification.modes.ZenModesBackend
 import java.time.LocalDate
@@ -69,6 +71,7 @@ class GlyphSchedule(
 
     private val alarms = context.requireSystemService<AlarmManager>()
     private val powerManager = context.requireSystemService<PowerManager>()
+    private val wakeLock = context.newWakeLock(TAG)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
 
     private val _isQuiet = MutableStateFlow(false)
@@ -82,7 +85,12 @@ class GlyphSchedule(
     val reason: StateFlow<QuietReason> = _reason.asStateFlow()
 
     /** Goes off when quiet hours begin or end. */
-    private val alarm = AlarmManager.OnAlarmListener { scope.launch { refresh() } }
+    private val alarm =
+        AlarmManager.OnAlarmListener {
+            // The alarm only keeps the device awake until this returns.
+            wakeLock.acquireForAnimation()
+            scope.launch { refresh() }
+        }
 
     /** Each time something that quiet depends on, other than the settings, changes. */
     private val systemChanges: Flow<Unit> = callbackFlow {

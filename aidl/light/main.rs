@@ -13,7 +13,7 @@ mod player;
 
 use android_hardware_light::aidl::android::hardware::light::ILights::{BnLights, ILights};
 use binder::BinderFeatures;
-use log::LevelFilter;
+use log::{error, LevelFilter};
 
 use device::{Device, Shell, DEVICE};
 use lights::GlyphLights;
@@ -31,6 +31,11 @@ fn main() {
     shell.publish();
     DEVICE.tell_shell();
     let device: &'static Device = Box::leak(Box::new(DEVICE.for_shell(shell)));
+
+    // A service that died may have left them lit, and nothing else knows to darken them.
+    if let Err(e) = device.write_frame(&vec![0; device.segments]) {
+        error!("Failed to darken the strips: {e}");
+    }
 
     let service = BnLights::new_binder(GlyphLights::new(device), BinderFeatures::default());
     let name = format!("{}/default", GlyphLights::get_descriptor());

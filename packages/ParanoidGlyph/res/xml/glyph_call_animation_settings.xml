@@ -28,6 +28,11 @@
             android:summary="%s"
             android:title="@string/pref_call_animation_pattern_title" />
 
+        <ListPreference
+            android:key="glyph_settings_call_ringtone"
+            android:persistent="false"
+            android:title="@string/pref_call_ringtone_title" />
+
         <SwitchPreferenceCompat
             android:defaultValue="true"
             android:dependency="glyph_settings_call_sub_toggle"

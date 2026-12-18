@@ -11,6 +11,7 @@ import androidx.preference.ListPreference
 import androidx.preference.SwitchPreferenceCompat
 import co.aospa.glyph.R
 import co.aospa.glyph.data.source.GlyphPreferences
+import co.aospa.glyph.data.source.GlyphRingtones
 import co.aospa.glyph.ui.preference.GlyphAnimationPreference
 import co.aospa.glyph.util.glyph
 import com.android.settingslib.widget.ButtonPreference
@@ -21,6 +22,8 @@ import com.android.settingslib.widget.SettingsBasePreferenceFragment
 class CallAnimationSettingsFragment : SettingsBasePreferenceFragment() {
     private val preferences by lazy { glyph.preferences }
     private val animations by lazy { glyph.animations }
+
+    private val ringtones by lazy { GlyphRingtones(requireContext(), animations) }
 
     private var preview: GlyphAnimationPreference? = null
 
@@ -54,6 +57,18 @@ class CallAnimationSettingsFragment : SettingsBasePreferenceFragment() {
             }
         }
 
+        findPreference<ListPreference>(GlyphPreferences.KEY_CALL_RINGTONE)?.apply {
+            val tones = ringtones.list()
+            entries = tones.map { it.first }.toTypedArray()
+            entryValues = tones.map { it.second }.toTypedArray()
+            isVisible = tones.isNotEmpty()
+            setSummaryProvider { entry ?: ringtones.currentTitle }
+            setOnPreferenceChangeListener { _, address ->
+                ringtones.use(address.toString())
+                true
+            }
+        }
+
         findPreference<SwitchPreferenceCompat>(GlyphPreferences.KEY_CALL_REVERSE)?.apply {
             setOnPreferenceChangeListener { _, reversed ->
                 preview?.updateAnimation(
@@ -81,6 +96,13 @@ class CallAnimationSettingsFragment : SettingsBasePreferenceFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         updatePreview()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // It may have been changed elsewhere in the meantime.
+        findPreference<ListPreference>(GlyphPreferences.KEY_CALL_RINGTONE)?.value =
+            ringtones.current
     }
 
     private fun updatePreview(enabled: Boolean = preferences.isCallEnabled) {

@@ -53,6 +53,7 @@ class GlyphPreferences(private val context: Context, private val config: GlyphCo
         const val KEY_MUSIC_VISUALIZER = "glyph_settings_music_visualizer_toggle"
         const val KEY_CALL_REVERSE = "glyph_settings_call_sub_animations_reverse_toggle"
         const val KEY_NOTIFICATIONS_REVERSE = "glyph_settings_notifs_sub_animations_reverse_toggle"
+        const val KEY_CALL_RINGTONE = "glyph_settings_call_ringtone"
         const val KEY_CALL_TONE_SYNC = "glyph_settings_call_ogg_sync_toggle"
         const val KEY_NOTIFICATIONS_TONE_SYNC = "glyph_settings_notifs_ogg_sync_toggle"
         const val KEY_NOTIFICATIONS_SILENT = "glyph_settings_notifs_silent_toggle"

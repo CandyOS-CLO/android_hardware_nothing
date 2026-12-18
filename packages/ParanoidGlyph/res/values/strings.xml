@@ -45,6 +45,8 @@
     <string name="pref_call_animation_enable_title">Enable call animation</string>
     <!-- Call screen item: which animation to ring with. [CHAR LIMIT=48] -->
     <string name="pref_call_animation_pattern_title">Call pattern</string>
+    <!-- Call screen item: ringtones that have their own animation. [CHAR LIMIT=48] -->
+    <string name="pref_call_ringtone_title">Glyph ringtone</string>
     <!-- Call screen setting: use Glyph data embedded in the selected ringtone. [CHAR LIMIT=48] -->
     <string name="pref_call_tone_sync_title">Sync with ringtone</string>
     <!-- Call screen summary for ringtone Glyph data. [CHAR LIMIT=NONE] -->

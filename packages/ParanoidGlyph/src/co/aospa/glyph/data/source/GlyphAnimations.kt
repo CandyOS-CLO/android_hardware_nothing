@@ -71,7 +71,7 @@ class GlyphAnimations(private val context: Context, private val config: GlyphCon
             val tone = context.contentResolver.openInputStream(uri)?.use(::OGGParser) ?: return null
             embedded(tone)
                 ?: tone.metadata["TITLE"]
-                    ?.let { title -> names.firstOrNull { it.toToneKey() == title.toToneKey() } }
+                    ?.let { title -> names.matching(title) }
                     ?.let { readAsset("$directory/$it.csv") }
         } catch (e: Exception) {
             Log.d(TAG, "The selected tone has no compatible Glyph animation", e)
@@ -90,6 +90,12 @@ class GlyphAnimations(private val context: Context, private val config: GlyphCon
             .takeIf { frames -> frames.isNotEmpty() && frames.all { config.frameOf(it) != null } }
             ?.pacedTo(GlyphLights.FRAME_PERIOD)
     }
+
+    /** Finds the animation of the ringtone with this title, where there is one. */
+    fun callFor(title: String): String? = calls.matching(title)
+
+    private fun Array<String>.matching(title: String) =
+        firstOrNull { it.toToneKey() == title.toToneKey() }
 
     /** Tones are titled "woo yeh" and "oi!" for "Woo Yeh" and "Oi". */
     private fun String.toToneKey() = filter(Char::isLetterOrDigit).lowercase()

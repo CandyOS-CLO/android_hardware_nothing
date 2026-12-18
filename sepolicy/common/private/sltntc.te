@@ -10,4 +10,6 @@ binder_call(sltntc, servicemanager)
 
 allow sltntc sltntc_service:service_manager find;
 rw_dir_file(sltntc, sysfs_virtual_temp)
+# sltntc.rc chowns the node to system
+allow init sysfs_virtual_temp:file { open read setattr };
 r_dir_file(sltntc, sysfs_thermal)
